@@ -222,3 +222,46 @@ Built as an emergency logistics decision-support prototype for PromptWars.
 **Technology should support better human decisions when every resource matters.**
 
 </div>
+
+## Security and Reliability Hardening
+
+- HTML escaping for dynamic dashboard, table, log and SVG values.
+- Strict backend mission input validation.
+- Byte-based request body limit of 100,000 bytes.
+- HTTP 413 responses for oversized requests.
+- Per-client, per-instance rate limiting of 10 analysis requests per minute.
+- HTTP 429 responses with Retry-After for rate limit violations.
+- HTTP security headers configured for Vercel.
+- Owner-only Firestore rules included for deployment reference.
+- Per-plan route caching to avoid repeated shortest-path calculations.
+- Automatic Gemini-to-Groq provider fallback.
+
+### Automated Regression Tests
+
+Run the following commands from the repository root:
+
+```bash
+node test.js
+node validation.test.js
+node security.test.js
+node --test server.test.js
+```
+
+| Test category | Result |
+|---|---|
+| Logistics engine | 18 assertions passed |
+| Input validation | 10 assertions passed |
+| XSS regression | 9 assertions passed |
+| Backend integration | 10 scenarios passed |
+
+Backend integration tests use mocked AI provider responses
+and do not consume live AI API credits.
+
+### Known Limitations
+
+- Rate limiting is instance-local, not globally distributed.
+- The public AI endpoint does not require authentication.
+- Logistics operations are simulated and require human approval.
+- Weather information does not certify real-world route safety.
+- Firestore rules must be configured in the Firebase console.
+

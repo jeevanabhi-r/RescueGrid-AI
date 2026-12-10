@@ -1,4 +1,4 @@
-const seed = () => ({
+﻿const seed = () => ({
   stock: [
     { id: "Depot 1", water: 300, food: 200, medicine: 80 },
     { id: "Depot 2", water: 200, food: 300, medicine: 100 },
@@ -33,13 +33,31 @@ try {
 }
 let result;
 const $ = (id) => document.getElementById(id);
+function escapeHtml(value) {
+  const entities = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  };
+
+  return String(value ?? "").replace(
+    /[&<>"']/g,
+    (character) => entities[character],
+  );
+}
+
 function table(head, rows) {
   return (
     "<table><thead><tr>" +
-    head.map((x) => `<th>${x}</th>`).join("") +
+    head.map((x) => `<th>${escapeHtml(x)}</th>`).join("") +
     "</tr></thead><tbody>" +
     rows
-      .map((r) => "<tr>" + r.map((x) => `<td>${x}</td>`).join("") + "</tr>")
+      .map(
+        (r) =>
+          "<tr>" + r.map((x) => `<td>${escapeHtml(x)}</td>`).join("") + "</tr>",
+      )
       .join("") +
     "</tbody></table>"
   );
@@ -60,10 +78,12 @@ function render() {
   ]
     .map(
       ([a, b]) =>
-        `<div class="panel stat"><small>${a}</small><div class="num">${b}</div></div>`,
+        `<div class="panel stat"><small>${escapeHtml(a)}</small><div class="num">${escapeHtml(b)}</div></div>`,
     )
     .join("");
-  $("logs").innerHTML = result.logs.map((x) => `<p>✓ ${x}</p>`).join("");
+  $("logs").innerHTML = result.logs
+    .map((x) => `<p>✓ ${escapeHtml(x)}</p>`)
+    .join("");
   $("requests").innerHTML = table(
     ["ID", "Community", "Supply", "Units remaining", "Priority", "Status"],
     s.requests.map((r) => [
@@ -120,6 +140,7 @@ function render() {
 
   const roads = s.edges
     .map((e) => {
+      if (!Object.hasOwn(pos, e.a) || !Object.hasOwn(pos, e.b)) return "";
       const [x, y] = pos[e.a];
       const [u, v] = pos[e.b];
       const used = active(e.a, e.b);
@@ -145,7 +166,7 @@ function render() {
           text-anchor="middle"
           fill="${e.blocked ? "#fb7185" : "#ffffff"}"
           font-size="11" font-weight="600">
-        ${e.km} km
+        ${escapeHtml(e.km)} km
     </text>`;
     })
     .join("");

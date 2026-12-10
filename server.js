@@ -1,4 +1,4 @@
-﻿const http = require("node:http"),
+const http = require("node:http"),
   fs = require("node:fs"),
   path = require("node:path");
 const Engine = require("./engine");
@@ -73,6 +73,33 @@ const files = {
   "/situational.js": "situational.js",
   "/cloud.js": "cloud.js",
 };
+const RATE_LIMIT = 10;
+const RATE_WINDOW = 60_000;
+const MAX_BODY_BYTES = 100_000;
+const clients = new Map();
+
+function allowRequest(client) {
+  const now = Date.now();
+
+  for (const [key, entry] of clients) {
+    if (entry.expires <= now) clients.delete(key);
+  }
+
+  let entry = clients.get(client);
+
+  if (!entry) {
+    if (clients.size >= 10000) return false;
+
+    entry = { count: 0, expires: now + RATE_WINDOW };
+    clients.set(client, entry);
+  }
+
+  if (entry.count >= RATE_LIMIT) return false;
+
+  entry.count++;
+  return true;
+}
+
 let busy = false;
 const server = http.createServer(async (req, res) => {
   const json = (status, obj) => {
@@ -100,11 +127,21 @@ const server = http.createServer(async (req, res) => {
     if (busy) return json(429, { error: "Analysis already running" });
     busy = true;
     try {
-      let body = "";
+      const chunks = [];
+      let bytes = 0;
+
       for await (const chunk of req) {
-        body += chunk;
-        if (body.length > 100000) throw Error("Request too large");
+        const buffer = Buffer.from(chunk);
+        bytes += buffer.length;
+
+        if (bytes > MAX_BODY_BYTES) {
+          return json(413, { error: "Request too large" });
+        }
+
+        chunks.push(buffer);
       }
+
+      const body = Buffer.concat(chunks).toString("utf8");
       let state;
       try {
         state = JSON.parse(body);
@@ -114,6 +151,22 @@ const server = http.createServer(async (req, res) => {
       if (!validateState(state)) {
         return json(400, { error: "Invalid mission data" });
       }
+      const forwarded = process.env.VERCEL
+        ? req.headers["x-vercel-forwarded-for"]
+        : null;
+
+      const client =
+        (typeof forwarded === "string" && forwarded.split(",")[0].trim()) ||
+        req.socket.remoteAddress ||
+        "unknown";
+
+      if (!allowRequest(client)) {
+        res.setHeader("Retry-After", "60");
+        return json(429, {
+          error: "Too many analysis requests. Try again later.",
+        });
+      }
+
       const plan = Engine.plan(state);
       const data = { state, plan };
       const [risk, logistics] = await Promise.all([

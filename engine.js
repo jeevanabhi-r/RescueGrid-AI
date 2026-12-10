@@ -43,7 +43,7 @@
   }
 
   // Find available vehicles and warehouses that can fulfill a request.
-  function findOptions(state, stock, usedVehicles, request) {
+  function findOptions(state, stock, usedVehicles, request, routeCache) {
     const options = [];
 
     for (const warehouse of stock) {
@@ -57,7 +57,16 @@
           continue;
         }
 
-        const availableRoute = route(state.edges, warehouse.id, request.zone);
+        const cacheKey = JSON.stringify([warehouse.id, request.zone]);
+
+        if (!routeCache.has(cacheKey)) {
+          routeCache.set(
+            cacheKey,
+            route(state.edges, warehouse.id, request.zone),
+          );
+        }
+
+        const availableRoute = routeCache.get(cacheKey);
 
         if (availableRoute) {
           options.push({
@@ -100,6 +109,7 @@
   function plan(state) {
     const stock = structuredClone(state.stock);
     const usedVehicles = new Set();
+    const routeCache = new Map();
     const orders = [];
     const logs = [];
 
@@ -113,7 +123,13 @@
       let remaining = request.qty;
 
       while (remaining > 0) {
-        const options = findOptions(state, stock, usedVehicles, request);
+        const options = findOptions(
+          state,
+          stock,
+          usedVehicles,
+          request,
+          routeCache,
+        );
 
         const bestOption = options[0];
 
