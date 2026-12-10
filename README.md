@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 # RescueGrid AI
 ### Intelligent Emergency Response & Supply Chain Logistics
@@ -140,6 +140,18 @@ node server.js
 
 Open http://localhost:3000. For your own Firebase deployment, configure a Firebase web app, enable anonymous authentication and Firestore, and apply owner-only security rules.
 
+
+### API validation and accessibility
+
+- Server-side validation rejects malformed JSON and invalid mission data.
+- Resource quantities, vehicle capacities and road distances are validated.
+- Request sizes and collection lengths are bounded.
+- Internal API error details are not exposed in client responses.
+- Form controls include accessible names and keyboard focus indicators.
+- Dynamic status messages support assistive technologies.
+- Local Lighthouse audits reported 100 accessibility, 96 best practices and 91 SEO. Performance scores varied from 76 to 85, with audit timeout warnings.
+- Full production security and WCAG compliance audits remain future work.
+
 ## Testing
 
 ```bash
@@ -147,7 +159,7 @@ node --check server.js
 node test.js
 ```
 
-Six logistics assertions passed in local testing, covering alternate routing, unreachable destinations, capacity limits, unmet demand, inventory preservation and broken vehicle exclusion. Manual local tests also verified Gemini responses from all three agents and automatic Groq fallback using an intentionally invalid Gemini key. The Vercel deployment successfully generated AI analysis with Gemini configured; production fallback has not been separately verified.
+Eighteen logistics assertions passed in local testing, covering alternate routing, unreachable destinations, capacity limits, unmet demand, inventory preservation and broken vehicle exclusion. Additional tests cover stock shortages, blocked routes, empty fleets, delivered requests, priority-based allocation and state immutability. Manual local tests also verified Gemini responses from all three agents and automatic Groq fallback using an intentionally invalid Gemini key. The Vercel deployment successfully generated AI analysis with Gemini configured; production fallback has not been separately verified.
 
 ## Demo workflow
 
