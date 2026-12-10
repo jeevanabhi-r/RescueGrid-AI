@@ -81,6 +81,38 @@ The map uses Leaflet and OpenStreetMap. Location search uses Nominatim, while Op
 
 ![Weather and location map](docs/screenshots/weather-map.png)
 
+## Challenge alignment
+
+| Challenge requirement | Implemented capability |
+|---|---|
+| Emergency demand prioritization | Priority-based resource allocation |
+| Supply chain coordination | Inventory and vehicle capacity management |
+| Dynamic route planning | Dijkstra routing with blocked-road exclusion |
+| Autonomous replanning | Automatic recalculation after simulated disruptions |
+| Multi-agent coordination | Risk and logistics agents feed the mission coordinator |
+| Resilient intelligence | Gemini primary with automatic Groq fallback |
+| Situational awareness | Live weather and geographic context |
+| Mission continuity | Firebase and local storage |
+| Responsible decision-making | Human approval before simulated delivery |
+
+The prototype automates planning and replanning, while real-world dispatch remains outside its scope.
+
+## Code organization
+
+| File | Responsibility |
+|---|---|
+| engine.js | Routing and resource allocation |
+| validation.js | Server-side mission validation |
+| server.js | HTTP API and AI orchestration |
+| app.js | Dashboard and emergency simulation |
+| intelligence.js | AI analysis interface |
+| situational.js | Weather, maps and analytics |
+| cloud.js | Firebase authentication and persistence |
+| test.js | Logistics regression tests |
+| validation.test.js | Input validation tests |
+
+The routing engine separates route discovery, candidate selection, resource reservation and mission planning into reusable functions.
+
 ## System architecture
 
 ```mermaid
@@ -157,9 +189,10 @@ Open http://localhost:3000. For your own Firebase deployment, configure a Fireba
 ```bash
 node --check server.js
 node test.js
+node validation.test.js
 ```
 
-Eighteen logistics assertions passed in local testing, covering alternate routing, unreachable destinations, capacity limits, unmet demand, inventory preservation and broken vehicle exclusion. Additional tests cover stock shortages, blocked routes, empty fleets, delivered requests, priority-based allocation and state immutability. Manual local tests also verified Gemini responses from all three agents and automatic Groq fallback using an intentionally invalid Gemini key. The Vercel deployment successfully generated AI analysis with Gemini configured; production fallback has not been separately verified.
+A total of 28 automated assertions passed: 18 logistics assertions and 10 input validation assertions. Eighteen logistics assertions passed in local testing, covering alternate routing, unreachable destinations, capacity limits, unmet demand, inventory preservation and broken vehicle exclusion. Additional tests cover stock shortages, blocked routes, empty fleets, delivered requests, priority-based allocation and state immutability. Manual local tests also verified Gemini responses from all three agents and automatic Groq fallback using an intentionally invalid Gemini key. The Vercel deployment successfully generated AI analysis with Gemini configured; production fallback has not been separately verified.
 
 ## Demo workflow
 
