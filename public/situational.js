@@ -2,8 +2,15 @@
   let map,
     marker,
     seq = 0;
+  const $ = (id) => document.getElementById(id);
   const region = $("region");
   const weatherCache = new Map();
+
+  function locationPopup() {
+    const label = document.createElement("span");
+    label.textContent = region.selectedOptions[0].textContent;
+    return label;
+  }
 
   async function weather() {
     const id = ++seq;
@@ -56,9 +63,7 @@
           });
         }
         map.setView([lat, lon], map.getZoom());
-        marker
-          .setLatLng([lat, lon])
-          .bindPopup(region.selectedOptions[0].textContent);
+        marker.setLatLng([lat, lon]).bindPopup(locationPopup());
       }
     } catch (error) {
       console.warn("Map unavailable", error);
@@ -119,11 +124,13 @@
       const elevated =
         c.wind_speed_10m >= 40 || c.precipitation >= 5 || c.weather_code >= 95;
 
-      const rain = (data.hourly?.precipitation_probability || []).filter(
-        Number.isFinite,
-      );
-
-      const wind = (data.hourly?.wind_speed_10m || []).filter(Number.isFinite);
+      function forecastValues(values) {
+        return Array.isArray(values)
+          ? values.slice(0, 24).filter(Number.isFinite)
+          : [];
+      }
+      const rain = forecastValues(data.hourly?.precipitation_probability);
+      const wind = forecastValues(data.hourly?.wind_speed_10m);
 
       const lines = [
         "Source: Open-Meteo weather model",
@@ -145,7 +152,10 @@
         "Model-based data, not an official disaster alert.",
       ];
 
+      weatherCache.delete(location);
       weatherCache.set(location, lines);
+      if (weatherCache.size > 30)
+        weatherCache.delete(weatherCache.keys().next().value);
       show(lines);
     } catch (error) {
       if (id !== seq) return;
@@ -235,7 +245,7 @@
 
       if (id !== searchSequence) return;
 
-      if (!data.length) {
+      if (!Array.isArray(data) || !data.length) {
         status.textContent =
           "No locations found. Try another name or select on the map.";
         return;
@@ -243,10 +253,12 @@
 
       status.textContent = "Choose a matching location:";
 
-      for (const place of data) {
+      for (const place of data.slice(0, 6)) {
+        if (!place || typeof place.display_name !== "string") continue;
         const name = [place.display_name, place.admin1, place.country]
-          .filter(Boolean)
-          .join(", ");
+          .filter((part) => typeof part === "string" && part.length)
+          .join(", ")
+          .slice(0, 300);
 
         const button = document.createElement("button");
         button.type = "button";
@@ -255,6 +267,7 @@
 
         button.onclick = () => {
           selectLocation(Number(place.lat), Number(place.lon), name);
+          $("locationSearch").focus();
         };
 
         results.append(button);
@@ -317,13 +330,14 @@
   region.onchange = weather;
   $("weatherRefresh").onclick = weather;
   function analytics() {
+    const { state, plan } = Mission.snapshot();
     const el = $("analytics");
     el.replaceChildren();
     for (const item of ["water", "food", "medicine"]) {
-      const demand = s.requests
+      const demand = state.requests
           .filter((r) => r.item === item && r.status !== "Delivered")
           .reduce((n, r) => n + r.qty, 0),
-        planned = result.orders
+        planned = plan.orders
           .filter((o) => o.item === item)
           .reduce((n, o) => n + o.qty, 0);
       const label = document.createElement("div");
@@ -336,20 +350,17 @@
       el.append(label, bar);
     }
   }
-  const original = render;
-  render = function () {
-    original();
-    analytics();
-  };
+  Mission.subscribe(analytics);
   analytics();
   weather();
   $("report").onclick = () => {
+    const { state, plan } = Mission.snapshot();
     const report = {
       generatedAt: new Date().toISOString(),
       scenario: "Synthetic simulation; not real dispatch",
-      delivered: s.delivered,
-      plan: result,
-      requests: s.requests,
+      delivered: state.delivered,
+      plan,
+      requests: state.requests,
     };
     const url = URL.createObjectURL(
       new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }),

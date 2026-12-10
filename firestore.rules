@@ -3,8 +3,28 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{userId}/missions/{missionId} {
-      allow read, write: if request.auth != null
-                         && request.auth.uid == userId;
+      function isOwner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function isMissionDocument(doc) {
+        let state = doc.state;
+        return doc.keys().hasAll(['state', 'updatedAt'])
+          && doc.keys().hasOnly(['state', 'updatedAt'])
+          && doc.updatedAt is int && doc.updatedAt >= 0
+          && state is map
+          && state.keys().hasAll(['stock', 'vehicles', 'requests', 'edges', 'next', 'delivered'])
+          && state.keys().hasOnly(['stock', 'vehicles', 'requests', 'edges', 'next', 'delivered'])
+          && state.stock is list && state.stock.size() <= 500
+          && state.vehicles is list && state.vehicles.size() <= 500
+          && state.requests is list && state.requests.size() <= 500
+          && state.edges is list && state.edges.size() <= 500
+          && state.next is int && state.next > 0 && state.next < 1000000
+          && state.delivered is number && state.delivered >= 0;
+      }
+
+      allow read, delete: if isOwner();
+      allow create, update: if isOwner() && isMissionDocument(request.resource.data);
     }
   }
 }

@@ -2,7 +2,7 @@
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-const source = fs.readFileSync("app.js", "utf8");
+const source = fs.readFileSync(require.resolve("./public/app.js"), "utf8");
 const start = source.indexOf("function escapeHtml(");
 const end = source.indexOf("function render()", start);
 

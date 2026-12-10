@@ -1,31 +1,50 @@
 const status = document.getElementById("cloudStatus");
+const pendingKey = "rescuegrid-pending-cloud-save";
+
+function wasPending() {
+  try {
+    return localStorage.getItem(pendingKey) === "yes";
+  } catch {
+    return false;
+  }
+}
+
+function markDirty(value) {
+  dirty = value;
+  try {
+    if (value) localStorage.setItem(pendingKey, "yes");
+    else localStorage.removeItem(pendingKey);
+  } catch {
+    // The in-memory flag still tracks edits during this visit.
+  }
+}
 let ref,
   setDoc,
   ready = false,
-  dirty = false,
+  dirty = wasPending(),
   timer,
   pending = false,
   connecting = false;
-const original = render;
+let restoring = false;
 function message(t) {
   status.textContent = t;
 }
 function snapshot() {
-  return JSON.stringify(s);
+  return JSON.stringify(Mission.snapshot().state);
 }
 let last = snapshot();
-render = function () {
-  original();
+Mission.subscribe(() => {
+  if (restoring) return;
   const now = snapshot();
   if (now !== last) {
     last = now;
-    dirty = true;
+    markDirty(true);
     if (ready) {
       clearTimeout(timer);
       timer = setTimeout(save, 500);
     }
   }
-};
+});
 async function save() {
   if (!ready || !dirty || pending) return;
   pending = true;
@@ -34,6 +53,7 @@ async function save() {
   try {
     message("Saving mission to Firebase…");
     await setDoc(ref, { state, updatedAt: Date.now() });
+    if (!dirty) markDirty(false);
     message("Firebase connected · Mission saved");
   } catch (e) {
     dirty = true;
@@ -56,9 +76,7 @@ async function connect() {
     const [appSdk, authSdk, dbSdk] = await Promise.all([
       import("https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js"),
       import("https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js"),
-      import(
-        "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js"
-      ),
+      import("https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js"),
     ]);
     const app = appSdk.initializeApp({
       apiKey: "AIzaSyBwcc3dfu-FKTuyg0PYj2SwPgJd9x2mTo8",
@@ -76,16 +94,12 @@ async function connect() {
     const remote = await dbSdk.getDocFromServer(ref);
     if (remote.exists() && !dirty) {
       const data = remote.data().state;
-      if (
-        data &&
-        Array.isArray(data.requests) &&
-        Array.isArray(data.edges) &&
-        Array.isArray(data.stock) &&
-        Array.isArray(data.vehicles)
-      ) {
-        s = data;
+      restoring = true;
+      try {
+        markDirty(!Mission.restore(data));
         last = snapshot();
-        original();
+      } finally {
+        restoring = false;
       }
     } else {
       dirty = true;

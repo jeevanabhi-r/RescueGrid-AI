@@ -1,5 +1,5 @@
 ﻿const assert = require("node:assert/strict"),
-  { route, plan } = require("./engine");
+  { route, plan } = require("./public/engine");
 let edges = [
   { a: "A", b: "B", km: 1, blocked: true },
   { a: "A", b: "C", km: 2 },

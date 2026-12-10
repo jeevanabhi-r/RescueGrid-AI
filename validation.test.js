@@ -1,5 +1,5 @@
 ﻿const assert = require("node:assert/strict");
-const { validateState } = require("./validation");
+const { validateState } = require("./public/validation");
 
 function validMission() {
   return {

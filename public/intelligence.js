@@ -6,14 +6,16 @@ fetch("/api/status")
   .then(
     (x) =>
       (aiStatus.textContent =
-        x.provider + " · " + (x.configured ? "Key configured" : "Key missing")),
+        x.provider +
+        " · " +
+        (x.configured ? "AI service ready" : "AI service unavailable")),
   )
   .catch(() => (aiStatus.textContent = "Start local Node server to enable AI"));
 aiButton.onclick = async () => {
   aiButton.disabled = true;
   aiOutput.textContent = "Running risk, logistics and coordinator agents…";
   try {
-    const snapshot = JSON.stringify(s);
+    const snapshot = JSON.stringify(Mission.snapshot().state);
     const r = await fetch("/api/analyze", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -22,7 +24,7 @@ aiButton.onclick = async () => {
     const j = await r.json();
     if (!r.ok) throw Error(j.error);
     aiOutput.replaceChildren();
-    if (snapshot !== JSON.stringify(s)) {
+    if (snapshot !== JSON.stringify(Mission.snapshot().state)) {
       const warning = document.createElement("p");
       warning.textContent =
         "Scenario changed during analysis; rerun for current data.";
