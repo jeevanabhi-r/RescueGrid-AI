@@ -1,5 +1,179 @@
-RescueGrid AI — offline prototype
-Extract ZIP, open index.html in Chrome or Edge. No installation required. For a local server, optionally run python -m http.server 8000 and open localhost:8000.
-Demo: inspect proposed deliveries; toggle road blockage and see route change; toggle vehicle breakdown and inspect unmet demand; add a critical request; approve simulated deliveries; refresh to check persistence. Reset restores seed data.
-Tests: node test.js (Node.js required only for tests).
-Limitations: deterministic planning modules, not LLM agents; no Gemini, live weather, GPS, backend, or real dispatch. Road graph and data are synthetic. Greedy allocation is not globally optimal. Approval simulates immediate completion. Browser local storage only. Do not use for real emergencies.
+<div align="center">
+
+# RescueGrid AI
+### Intelligent Emergency Response & Supply Chain Logistics
+
+**Prioritize needs. Optimize resources. Respond intelligently.**
+
+[![Live Demo](https://img.shields.io/badge/Live-Demo-16a34a)](https://rescuegrid-ai-coral.vercel.app)
+[![Google Gemini](https://img.shields.io/badge/Google-Gemini-4285F4)](https://ai.google.dev/)
+![Groq](https://img.shields.io/badge/Groq-Fallback-orange)
+![Firebase](https://img.shields.io/badge/Firebase-Firestore-FFCA28)
+![JavaScript](https://img.shields.io/badge/JavaScript-ES6-F7DF1E)
+![Node.js](https://img.shields.io/badge/Node.js-Backend-339933)
+![Vercel](https://img.shields.io/badge/Vercel-Deployed-black)
+
+[Live application](https://rescuegrid-ai-coral.vercel.app) · [Source code](https://github.com/jeevanabhi-r/RescueGrid-AI)
+
+</div>
+
+## The problem
+
+During emergencies, limited supplies, damaged roads, vehicle breakdowns and changing demand make resource allocation difficult. RescueGrid AI demonstrates how a decision-support platform can combine deterministic logistics planning with AI-assisted analysis to help human coordinators evaluate response options.
+
+## The solution
+
+RescueGrid AI is an interactive emergency logistics simulation that prioritizes requests, calculates feasible routes, allocates available resources and generates AI-assisted recommendations. Human approval remains necessary before recording simulated deliveries.
+
+![RescueGrid dashboard](docs/screenshots/dashboard.png)
+
+## Key features
+
+| Feature | Capability |
+|---|---|
+| Emergency requests | Record resource requirements and priorities |
+| Smart allocation | Respect inventory, vehicle capacity and road availability |
+| Route optimization | Find shortest available paths in the simulated network |
+| Dynamic disruptions | Simulate blocked roads, vehicle breakdowns and shortages |
+| AI mission intelligence | Analyze risks, logistics and next human actions |
+| Provider resilience | Google Gemini primary, Groq automatic fallback |
+| Weather intelligence | Retrieve current weather and forecast indicators |
+| Geographic awareness | Search Indian locations, select map coordinates or use device GPS |
+| Cloud persistence | Firebase anonymous authentication and private mission storage |
+| Human oversight | Review plans before recording simulated delivery |
+
+## AI Mission Intelligence
+
+Google Gemini is the primary AI provider. If a provider request fails, the backend automatically attempts Groq. If both providers fail, deterministic routing and resource allocation remain available.
+
+| Agent | Responsibility |
+|---|---|
+| Risk Intelligence | Identify shortages, hazards and uncertainty |
+| Logistics Intelligence | Review allocation, fleet capacity and route tradeoffs |
+| Mission Coordinator | Recommend prioritized human actions and approval conditions |
+
+![AI mission intelligence](docs/screenshots/ai-intelligence.png)
+
+```mermaid
+flowchart TD
+    A[Mission snapshot] --> B[Risk and logistics analysis]
+    B --> C[Mission coordinator]
+    B -. AI requests .-> D[Google Gemini primary]
+    C -. AI requests .-> D
+    D -->|Request failure| E[Groq backup]
+    E -->|Both providers unavailable| F[Deterministic planning remains available]
+    C --> G[Human review]
+```
+
+## Operational network
+
+The simulated network connects depots and villages through weighted roads. The routing engine uses a Dijkstra-style shortest-path algorithm and excludes blocked roads. Broken vehicles are excluded from allocation.
+
+![Operational network](docs/screenshots/network.png)
+
+The allocation engine processes higher-priority requests first, checks available inventory and vehicle capacity, reserves vehicles and reports unmet demand. It does not modify the original inventory during planning.
+
+![Resource allocation](docs/screenshots/resource-allocation.png)
+
+## Weather and geographic intelligence
+
+The map uses Leaflet and OpenStreetMap. Location search uses Nominatim, while Open-Meteo supplies weather information. The application supports manual location selection, GPS, periodic weather refresh and cached weather when available. Weather information is advisory, not an official disaster alert. The geographic map and simulated logistics network are separate; map selection does not establish real-world dispatch routes.
+
+![Weather and location map](docs/screenshots/weather-map.png)
+
+## System architecture
+
+```mermaid
+flowchart TD
+    U[User dashboard] --> L[Deterministic logistics engine]
+    U --> A[Node.js AI API]
+    A --> G[Google Gemini]
+    G -->|Failure| Q[Groq]
+    U --> F[Firebase Authentication]
+    F --> S[Cloud Firestore]
+    U --> M[Leaflet and OpenStreetMap]
+    U --> W[Open-Meteo]
+    U --> P[Local Storage]
+```
+
+## Cloud storage and security
+
+Firebase anonymous authentication associates a mission with a guest UID. Mission data is stored under `users/{userId}/missions/{missionId}`. Firestore rules should restrict access to the authenticated owner. Local storage supports local mission persistence when cloud connectivity is unavailable.
+
+AI provider credentials belong in server-side environment variables, never in frontend code or committed files. AI analysis sends mission snapshots to the configured external AI provider; avoid entering sensitive personal or operational information. This prototype is not a production security-audited emergency system.
+
+## Technology stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | HTML, CSS, JavaScript |
+| Backend | Node.js |
+| Primary AI | Google Gemini (`gemini-2.5-flash`) |
+| Backup AI | Groq (`openai/gpt-oss-20b`) |
+| Authentication and database | Firebase Auth, Cloud Firestore |
+| Mapping | Leaflet, OpenStreetMap, Nominatim |
+| Weather | Open-Meteo |
+| Deployment | Vercel |
+
+## Run locally
+
+Use Node.js 22 or newer.
+
+```bash
+git clone https://github.com/jeevanabhi-r/RescueGrid-AI.git
+cd RescueGrid-AI
+```
+
+Create a `.env` file in the project root using your own API keys:
+
+```env
+AI_PROVIDER=gemini
+GEMINI_API_KEY=your_gemini_key
+GEMINI_MODEL=gemini-2.5-flash
+GROQ_API_KEY=your_groq_key
+GROQ_MODEL=openai/gpt-oss-20b
+```
+
+```bash
+node server.js
+```
+
+Open http://localhost:3000. For your own Firebase deployment, configure a Firebase web app, enable anonymous authentication and Firestore, and apply owner-only security rules.
+
+## Testing
+
+```bash
+node --check server.js
+node test.js
+```
+
+Six logistics assertions passed in local testing, covering alternate routing, unreachable destinations, capacity limits, unmet demand, inventory preservation and broken vehicle exclusion. Manual local tests also verified Gemini responses from all three agents and automatic Groq fallback using an intentionally invalid Gemini key. The Vercel deployment successfully generated AI analysis with Gemini configured; production fallback has not been separately verified.
+
+## Demo workflow
+
+1. Inspect the initial emergency requests and available resources.
+2. Simulate a blocked road or vehicle breakdown.
+3. Observe route and allocation recalculation.
+4. Add a high-priority request to demonstrate unmet demand.
+5. Run AI mission analysis and review the recommendations.
+6. Approve a feasible plan to record simulated delivery.
+
+## Limitations and future scope
+
+- All deliveries and operational road conditions are simulated, not real dispatches.
+- AI recommendations can be inaccurate and require human review.
+- External services depend on connectivity, availability and quotas.
+- Routes are not certified safe for emergency travel.
+- Future work includes verified disaster feeds, real road-network routing, stronger API abuse protection, expanded automated tests and Google Cloud Run deployment.
+
+## Developer
+
+**Rageni Jeevan Abhi** — [GitHub](https://github.com/jeevanabhi-r)
+
+Built as an emergency logistics decision-support prototype for PromptWars.
+
+<div align="center">
+
+**Technology should support better human decisions when every resource matters.**
+
+</div>
