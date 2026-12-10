@@ -1,0 +1,1 @@
+{"rewrites":[{"source":"/api/status","destination":"/api/index?action=status"},{"source":"/api/analyze","destination":"/api/index?action=analyze"}],"functions":{"api/index.js":{"maxDuration":60}}}
